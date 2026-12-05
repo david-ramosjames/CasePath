@@ -10,6 +10,7 @@ export type VisitClient = {
   caseId: string | null;
   caseNumber: string | null;
   clientName: string | null;
+  phone: string | null;
 };
 
 /** New links are 10 chars; older texts used longer tokens. */
@@ -63,7 +64,7 @@ export async function resolveVisit(raw: string | null | undefined): Promise<Visi
   if (!token || !client) return null;
   const { data, error } = await client
     .from("casepath_visit_tokens")
-    .select("id, case_id, case_number, client_name, revoked_at")
+    .select("id, case_id, case_number, client_name, phone, revoked_at")
     .eq("token_hash", tokenHash(token))
     .maybeSingle();
   if (error || !data || data.revoked_at) return null;
@@ -72,6 +73,7 @@ export async function resolveVisit(raw: string | null | undefined): Promise<Visi
     caseId: (data.case_id as string | null) ?? null,
     caseNumber: (data.case_number as string | null) ?? null,
     clientName: (data.client_name as string | null) ?? null,
+    phone: (data.phone as string | null) ?? null,
   };
 }
 
@@ -139,6 +141,11 @@ export async function saveRating(input: {
   const path = cleanPagePath(input.path);
   if (!client || !path || !Number.isInteger(input.stars) || input.stars < 1 || input.stars > 5) return null;
   const visit = await resolveVisit(input.token);
+  let phone = visit?.phone ?? null;
+  if (!phone && visit?.caseNumber) {
+    const found = await lookupCase(visit.caseNumber);
+    phone = found?.phone ?? null;
+  }
   const row = {
     token_id: visit?.id ?? null,
     case_number: visit?.caseNumber ?? null,
@@ -147,8 +154,17 @@ export async function saveRating(input: {
     page_label: input.label.slice(0, 180) || path,
     lang: input.lang === "es" ? "es" : "en",
     stars: input.stars,
+    phone,
   };
-  const { error } = await client.from("casepath_ratings").insert(row);
+  const { error } = await client.from("casepath_ratings").insert({
+    token_id: row.token_id,
+    case_number: row.case_number,
+    client_name: row.client_name,
+    page_path: row.page_path,
+    page_label: row.page_label,
+    lang: row.lang,
+    stars: row.stars,
+  });
   if (error) throw new Error(error.message);
   return row;
 }
@@ -231,7 +247,7 @@ export async function resolveVisitTarget(raw: string | null | undefined): Promis
   if (!token || !client) return null;
   const { data, error } = await client
     .from("casepath_visit_tokens")
-    .select("id, case_id, case_number, client_name, page_path, lang, revoked_at")
+    .select("id, case_id, case_number, client_name, phone, page_path, lang, revoked_at")
     .eq("token_hash", tokenHash(token))
     .maybeSingle();
   if (error || !data || data.revoked_at) return null;
@@ -242,6 +258,7 @@ export async function resolveVisitTarget(raw: string | null | undefined): Promis
     caseId: (data.case_id as string | null) ?? null,
     caseNumber: (data.case_number as string | null) ?? null,
     clientName: (data.client_name as string | null) ?? null,
+    phone: (data.phone as string | null) ?? null,
     path,
     lang,
     token,
