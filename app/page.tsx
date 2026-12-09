@@ -44,7 +44,7 @@ const copy = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ rid?: string; t?: string }>;
+  searchParams: Promise<{ rid?: string; t?: string; preview?: string }>;
 }) {
   const sp = await searchParams;
   const token = await readVisitToken(sp.rid ?? sp.t);
@@ -52,7 +52,8 @@ export default async function HomePage({
   const text = copy[lang];
   const pageLabel = "CasePath home";
   await recordPageView({ token, path: "/", label: pageLabel, lang });
-  const initialStars = await latestRating(token, "/");
+  const previewGoogle = process.env.NODE_ENV === "development" && sp.preview === "google";
+  const initialStars = previewGoogle ? 5 : await latestRating(token, "/");
   return (
     <div className="client-page">
       <div className="pin">
@@ -64,7 +65,14 @@ export default async function HomePage({
         <p>{text.hint}</p>
         <ContactCard lang={lang} phone={brand.phone} />
       </main>
-      <ExperienceRating lang={lang} token={token} pagePath="/" pageLabel={pageLabel} initialStars={initialStars} />
+      <ExperienceRating
+        lang={lang}
+        token={token}
+        pagePath="/"
+        pageLabel={pageLabel}
+        initialStars={initialStars}
+        previewGoogleAsk={previewGoogle}
+      />
       <SiteFooter lang={lang} />
     </div>
   );

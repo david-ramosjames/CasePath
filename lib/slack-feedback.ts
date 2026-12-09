@@ -79,6 +79,30 @@ async function caseChannelId(caseNumber: string | null) {
   return id || null;
 }
 
+function whoLine(clientName: string | null, caseNumber: string | null) {
+  return clientName
+    ? `${clientName}${caseNumber ? ` · #${caseNumber}` : ""}`
+    : "No client link";
+}
+
+async function notifyChannels(text: string, caseNumber: string | null) {
+  const token = process.env.SLACK_BOT_TOKEN?.trim();
+  const feedbackChannel = process.env.SLACK_FEEDBACK_CHANNEL_ID?.trim();
+  if (!token || !feedbackChannel) return false;
+
+  try {
+    const feedbackOk = await postMessage(token, feedbackChannel, text);
+    const caseChannel = await caseChannelId(caseNumber);
+    if (caseChannel && caseChannel !== feedbackChannel) {
+      await postMessage(token, caseChannel, text);
+    }
+    return feedbackOk;
+  } catch (error) {
+    console.error("slack notify", error);
+    return false;
+  }
+}
+
 export async function notifyRating(input: {
   stars: number;
   pageLabel: string;
@@ -86,24 +110,24 @@ export async function notifyRating(input: {
   clientName: string | null;
   caseNumber: string | null;
 }) {
-  const token = process.env.SLACK_BOT_TOKEN?.trim();
-  const feedbackChannel = process.env.SLACK_FEEDBACK_CHANNEL_ID?.trim();
-  if (!token || !feedbackChannel) return false;
-
-  const who = input.clientName
-    ? `${input.clientName}${input.caseNumber ? ` · #${input.caseNumber}` : ""}`
-    : "No client link";
+  const who = whoLine(input.clientName, input.caseNumber);
   const text = [`*CasePath rating: ${input.stars}/5*`, input.pageLabel, who, input.pagePath].join("\n");
+  return notifyChannels(text, input.caseNumber);
+}
 
-  try {
-    const feedbackOk = await postMessage(token, feedbackChannel, text);
-    const caseChannel = await caseChannelId(input.caseNumber);
-    if (caseChannel && caseChannel !== feedbackChannel) {
-      await postMessage(token, caseChannel, text);
-    }
-    return feedbackOk;
-  } catch (error) {
-    console.error("slack rating", error);
-    return false;
-  }
+/** Click on the CasePath Google review CTA — not proof a review was submitted. */
+export async function notifyGoogleReviewClick(input: {
+  pageLabel: string;
+  pagePath: string;
+  clientName: string | null;
+  caseNumber: string | null;
+}) {
+  const who = whoLine(input.clientName, input.caseNumber);
+  const text = [
+    "*CasePath: opened Google review*",
+    input.pageLabel,
+    who,
+    input.pagePath,
+  ].join("\n");
+  return notifyChannels(text, input.caseNumber);
 }
