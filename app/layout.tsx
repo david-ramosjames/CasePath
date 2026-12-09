@@ -13,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(origin),
     title: { default: title, template: "%s | CasePath" },
     description,
+    robots: { index: false, follow: false, nocache: true },
     ...previewMeta({ lang, title, description, path: "/", origin }),
   };
 }
