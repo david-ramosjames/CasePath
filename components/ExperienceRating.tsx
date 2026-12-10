@@ -19,13 +19,13 @@ const labels = {
 
 function thanksFor(stars: number, es: boolean) {
   if (es) {
-    if (stars <= 1) return "Lamentamos su experiencia. Nuestro equipo se comunicará para corregirlo.";
+    if (stars <= 1) return "Lamentamos su experiencia. Nuestro equipo se comunicará con usted para ayudarle.";
     if (stars === 2) return "Gracias por hacérnoslo saber. Nuestro equipo dará seguimiento.";
     if (stars === 3) return "Gracias. Valoramos su opinión.";
     if (stars === 4) return "Gracias. Nos alegra poder ayudarle.";
     return "Gracias. Agradecemos su confianza.";
   }
-  if (stars <= 1) return "We're sorry. Our team will reach out to make this right.";
+  if (stars <= 1) return "We're sorry. Our team will reach out to help.";
   if (stars === 2) return "Thank you for telling us. Our team will follow up.";
   if (stars === 3) return "Thank you. We appreciate your feedback.";
   if (stars === 4) return "Thank you — we're glad we could help.";
